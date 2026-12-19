@@ -514,7 +514,10 @@ export const MediaRenderer = ({
   const { ink, paper } = gridColors(look);
   return (
     <>
+      {/* A recording belongs to one input. Replacing a preset or upload must
+          detach its canvas before the new media can draw into it. */}
       <AsciiGrid
+        key={inputKey(input)}
         draw={draw}
         cell={look.cell}
         ink={ink}
