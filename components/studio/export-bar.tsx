@@ -184,6 +184,18 @@ export const ExportBar = ({
       const recorder = createRecorder(canvas, {
         fps: 30,
         onProgress: (elapsed) => {
+          if (
+            session &&
+            !session.stopping &&
+            (handle.current?.canvas !== canvas || !canvas.isConnected)
+          ) {
+            session.cancelled = true;
+            void finish(session);
+            toast.error("Recording stopped because the scene changed", {
+              description: "Record again with the new source.",
+            });
+            return;
+          }
           setRecord({
             kind: "recording",
             progress: Math.min(1, elapsed / total),

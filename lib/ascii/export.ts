@@ -492,6 +492,7 @@ export const createRecorder = (
   });
   const chunks: Blob[] = [];
   let started = 0;
+  let stopped: Promise<Blob> | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   recorder.addEventListener("dataavailable", (event) => {
     if (event.data.size > 0) {
@@ -515,6 +516,7 @@ export const createRecorder = (
       }
       started = performance.now();
       recorder.start(250);
+      stopped = null;
       if (onProgress) {
         timer = setInterval(() => onProgress(performance.now() - started), 100);
       }
@@ -522,9 +524,10 @@ export const createRecorder = (
     get state() {
       return recorder.state;
     },
-    stop: () =>
+    stop: () => {
+      // The native recorder becomes inactive before its final chunk arrives.
       // oxlint-disable-next-line promise/avoid-new -- wraps a callback API.
-      new Promise<Blob>((resolve) => {
+      stopped ??= new Promise<Blob>((resolve) => {
         const finish = () => {
           halt();
           resolve(new Blob(chunks, { type }));
@@ -535,7 +538,9 @@ export const createRecorder = (
         }
         recorder.addEventListener("stop", finish, { once: true });
         recorder.stop();
-      }),
+      });
+      return stopped;
+    },
   };
 };
 
